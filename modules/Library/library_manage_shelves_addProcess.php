@@ -28,6 +28,7 @@ require_once '../../gibbon.php';
 
 $_POST = $container->get(Validator::class)->sanitize($_POST);
 
+
 $URL = $session->get('absoluteURL').'/index.php?q=/modules/Library/library_manage_shelves_add.php';
 
 if (isActionAccessible($guid, $connection2, '/modules/Library/library_manage_shelves_add.php') == false) {
@@ -37,17 +38,16 @@ if (isActionAccessible($guid, $connection2, '/modules/Library/library_manage_she
 } else {
     // Proceed!
     $libraryGateway = $container->get(LibraryGateway::class);
-    $libraryShelfGateway = $container->get(LibraryShelfGateway::class);
-    $libraryShelfItemGateway = $container->get(LibraryShelfItemGateway::class);
+    $shelfGateway = $container->get(LibraryShelfGateway::class);
+    $itemGateway = $container->get(LibraryShelfItemGateway::class);
 
     $data = [
-        'name'       => $_POST['shelfName'] ?? '',
-        'active'     => $_POST['active'] ?? '',
-        'shuffle'    => $_POST['shuffle'] ?? '',
-        'type'       => $_POST['type'] ?? '',
-        'field'     => $_POST['field'] ?? 'Custom',
-        'fieldValue' => $_POST['fieldValue'] ?? 'Custom',
-        'gibbonLibraryTypeID' => $_POST['gibbonLibraryTypeID'] ?? NULL,
+        'name' => $_POST['shelfName'] ?? '',
+        'active'         => $_POST['active'] ?? '',
+        'type'           => $_POST['type'] ?? '',
+        'field'        => $_POST['field'] ?? '',
+        'fieldValue'       => $_POST['fieldValue'] ?? '',
+        'shuffle'       => $_POST['shuffle'] ?? '',
     ];
 
     // Validate the required values are present
@@ -57,28 +57,33 @@ if (isActionAccessible($guid, $connection2, '/modules/Library/library_manage_she
         exit;
     }
     
-    // Validate that this shelf doesn't already exist
-    if (!$libraryShelfGateway->unique($data, ['name'])) {
+    // Validate that this person doesn't already have a record
+    if (!$shelfGateway->unique($data, ['name'])) {
         $URL .= '&return=error7';
         header("Location: {$URL}");
         exit;
     }
 
-    // Insert the data
-    $gibbonLibraryShelfID = $libraryShelfGateway->insert($data);
+    // Create the substitute
+    $gibbonLibraryShelfID = $shelfGateway->insert($data);
 
-    $shelfItems = isset($_POST['addItems']) ? explode(',', $_POST['addItems']) : [];
+    $shelfItems = isset($_POST['addItems'])? explode(',', $_POST['addItems']) : [];
+    //$gibbonLibraryTypeID = isset($_POST['gibbonLibraryTypeID'])? $_POST['gibbonLibraryTypeID'] : '';
+    $gibbonLibraryTypeID = $_POST['gibbonLibraryTypeID'];
     
-    if (!empty($shelfItems) && $data['type'] == 'Manual') {
+    if(!empty($shelfItems) && $data['type'] == 'Manual') {
         foreach($shelfItems as $item) {
-            $inserted = $libraryShelfItemGateway->insertShelfItem($item, $gibbonLibraryShelfID);
-
-            if (!$inserted) {
-                $URL .= '&return=error2';
-                header("Location: {$URL}");
-                exit;
-            }
+            $itemGateway->insertShelfItem($item, $gibbonLibraryShelfID);
         }
+    } else if(!empty($gibbonLibraryTypeID) && $data['type'] == 'Automatic') {
+        $autoItems = $libraryGateway->selectItemsByTypeFields($gibbonLibraryTypeID, $data['field'], $data['fieldValue'])->fetchAll();
+        foreach($autoItems as $item) {
+            $itemGateway->insertShelfItem($item['gibbonLibraryItemID'], $gibbonLibraryShelfID);
+        }
+    } else {
+        $URL .= '&return=error1';
+        header("Location: {$URL}");
+        exit;
     }
 
     $URL .= !$gibbonLibraryShelfID

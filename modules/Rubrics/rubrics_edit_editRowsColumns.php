@@ -20,10 +20,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
 use Gibbon\Forms\Form;
-use Gibbon\Domain\Rubrics\RubricGateway;
-use Gibbon\Domain\Planner\OutcomeGateway;
-use Gibbon\Domain\Departments\DepartmentGateway;
-use Gibbon\Domain\School\GradeScaleGateway;
 
 //Module includes
 require_once __DIR__ . '/moduleFunctions.php';
@@ -76,7 +72,10 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
                 $page->addError(__('You have not specified one or more required parameters.'));
             } else {
                 
-                $result = $container->get(RubricGateway::class)->selectBy(['gibbonRubricID' => $gibbonRubricID]);
+                $data = array('gibbonRubricID' => $gibbonRubricID);
+                $sql = 'SELECT * FROM gibbonRubric WHERE gibbonRubricID=:gibbonRubricID';
+                $result = $connection2->prepare($sql);
+                $result->execute($data);
 
                 if ($result->rowCount() != 1) {
                     $page->addError(__('The specified record does not exist.'));
@@ -95,9 +94,8 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
                         $row->addTextField('scope')->required()->readOnly();
 
                     if ($values['scope'] == 'Learning Area') {
-
-                        $result = $container->get(DepartmentGateway::class)->selectBy(['gibbonDepartmentID' => $values['gibbonDepartmentID']], ['name']);
-
+                        $sql = "SELECT name FROM gibbonDepartment WHERE gibbonDepartmentID=:gibbonDepartmentID";
+                        $result = $pdo->executeQuery(array('gibbonDepartmentID' => $values['gibbonDepartmentID']), $sql);
                         $learningArea = ($result->rowCount() > 0)? $result->fetchColumn(0) : $values['gibbonDepartmentID'];
 
                         $form->addHiddenValue('gibbonDepartmentID', $values['gibbonDepartmentID']);
@@ -113,8 +111,15 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
 					$form->addRow()->addHeading('Rows', __('Rows'));
 
 					// Get outcomes by year group
-
-					$result = $container->get(OutcomeGateway::class)->selectOutcomesByYearGroup($values['gibbonYearGroupIDList']);
+					$data = array('gibbonYearGroupIDList' => $values['gibbonYearGroupIDList']);
+					$sql = "SELECT gibbonOutcome.gibbonOutcomeID, gibbonOutcome.scope, gibbonOutcome.category, gibbonOutcome.name 
+							FROM gibbonOutcome 
+							LEFT JOIN gibbonYearGroup ON (FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, gibbonOutcome.gibbonYearGroupIDList))
+							WHERE gibbonOutcome.active='Y' 
+							AND FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, :gibbonYearGroupIDList)
+							GROUP BY gibbonOutcome.gibbonOutcomeID
+							ORDER BY gibbonOutcome.category, gibbonOutcome.name";
+					$result = $pdo->executeQuery($data, $sql);
 					
 					// Build a set of outcomes grouped by scope
 					$outcomes = ($result->rowCount() > 0)? $result->fetchAll() : array();
@@ -125,9 +130,11 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
 					}, array());
 
 					$typeOptions = array('Standalone' => __('Standalone'), 'Outcome Based' => __('Outcome Based'));
-
-                    $result = $container->get(RubricGateway::class)->selectRowsInfoByRubric($gibbonRubricID);
-
+					
+					$data = array('gibbonRubricID' => $gibbonRubricID);
+					$sql = "SELECT gibbonRubricRowID, title, gibbonOutcomeID, backgroundColor FROM gibbonRubricRow WHERE gibbonRubricID=:gibbonRubricID ORDER BY sequenceNumber";
+                    $result = $pdo->executeQuery($data, $sql);
+					
 					if ($result->rowCount() <= 0) {
 						$form->addRow()->addAlert(__('There are no records to display.'), 'error');
 					} else {
@@ -176,8 +183,10 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
                         $row->addContent(__('Visualise?'))->setClass('font-bold text-center items-center');
                         $row->addContent()->setClass('flex-grow w-full');
 
-                    $result = $container->get(RubricGateway::class)->selectsColumnsInfoByRubric($gibbonRubricID);
-                   
+					$data = array('gibbonRubricID' => $gibbonRubricID);
+					$sql = "SELECT gibbonRubricColumnID, title, gibbonScaleGradeID, visualise, backgroundColor FROM gibbonRubricColumn WHERE gibbonRubricID=:gibbonRubricID ORDER BY sequenceNumber";
+                    $result = $pdo->executeQuery($data, $sql);
+					
 					if ($result->rowCount() <= 0) {
 						$form->addRow()->addAlert(__('There are no records to display.'), 'error');
 					} else {
@@ -203,11 +212,11 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit_editR
                                     ->setClass('flex-grow w-full')
 									->setValue($rubricColumn['title']);
 							} else {
-                                $results = $container->get(GradeScaleGateway::class)->selectGradesByScale($values['gibbonScaleID']);
-                                
+								$data = array('gibbonScaleID' => $values['gibbonScaleID']);
+								$sql = "SELECT gibbonScaleGradeID as value, CONCAT(value, ' - ', descriptor) as name FROM gibbonScaleGrade WHERE gibbonScaleID=:gibbonScaleID AND NOT value='Incomplete' ORDER BY sequenceNumber";
 								$row->addSelect('gibbonScaleGradeID['.$count.']')
 									->setID('gibbonScaleGradeID'.$count)
-									->fromResults($results)
+									->fromQuery($pdo, $sql, $data)
                                     ->required()
                                     ->setClass('flex-grow w-full')
 									->selected($rubricColumn['gibbonScaleGradeID']);

@@ -1,6 +1,4 @@
 <?php
-
-use Gibbon\Domain\FormalAssessment\ExternalAssessmentStudentGateway;
 /*
 Gibbon: the flexible, open school platform
 Founded by Ross Parker at ICHK Secondary. Built by Ross Parker, Sandra Kuipers and the Gibbon community (https://gibbonedu.org/about/)
@@ -44,14 +42,17 @@ if ($gibbonPersonID == '' or $gibbonExternalAssessmentStudentID == '') { echo 'F
             header("Location: {$URL}");
         } else {
             try {
-                $result = $container->get(ExternalAssessmentStudentGateway::class)->getByID($gibbonExternalAssessmentStudentID);
+                $data = array('gibbonExternalAssessmentStudentID' => $gibbonExternalAssessmentStudentID);
+                $sql = 'SELECT * FROM gibbonExternalAssessmentStudent WHERE gibbonExternalAssessmentStudentID=:gibbonExternalAssessmentStudentID';
+                $result = $connection2->prepare($sql);
+                $result->execute($data);
             } catch (PDOException $e) {
                 $URL .= '&return=error2';
                 header("Location: {$URL}");
                 exit();
             }
 
-            if (empty($result)) {
+            if ($result->rowCount() != 1) {
                 $URL .= '&return=error2';
                 header("Location: {$URL}");
             } else {

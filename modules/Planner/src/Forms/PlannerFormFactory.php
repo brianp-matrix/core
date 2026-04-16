@@ -52,19 +52,18 @@ class PlannerFormFactory extends DatabaseFormFactory
      * @param string $guid
      * @return OutputableInterface
      */
-    public function createPlannerSmartBlocks($name, $session, $canAdd) : OutputableInterface
+    public function createPlannerSmartBlocks($name, $session, $guid) : OutputableInterface
     {
-        $blockTemplate = $this->createSmartBlockTemplate();
+        $blockTemplate = $this->createSmartBlockTemplate($guid);
 
         // Create and initialize the Custom Blocks
-        $customBlocks = $this->createCustomBlocks($name, $session, true, $canAdd, $canAdd)
+        $customBlocks = $this->createCustomBlocks($name, $session)
             ->fromTemplate($blockTemplate)
             ->settings([
                 'inputNameStrategy' => 'string',
                 'addOnEvent'        => 'click',
                 'sortable'          => true,
                 'orderName'         => 'order',
-                'uniqueID'          => 'gibbonUnitBlockID',
             ])
             ->placeholder(__('Smart Blocks listed here...'))
             ->addBlockButton('showHide', __('Show/Hide'), 'plus.png');
@@ -78,7 +77,7 @@ class PlannerFormFactory extends DatabaseFormFactory
      * @param string $guid
      * @return OutputableInterface
      */
-    public function createSmartBlockTemplate() : OutputableInterface
+    public function createSmartBlockTemplate($guid) : OutputableInterface
     {
         global $container;
 
@@ -86,22 +85,24 @@ class PlannerFormFactory extends DatabaseFormFactory
             $row = $blockTemplate->addRow();
             $row->addTextField('title')
                 ->setClass('w-3/4 title focus:bg-white')
-                ->placeholder(__('Title'));
+                ->placeholder(__('Title'))
+                ->append('<input type="hidden" id="gibbonUnitClassBlockID" name="gibbonUnitClassBlockID" value="">')
+                ->append('<input type="hidden" id="gibbonUnitBlockID" name="gibbonUnitBlockID" value="">');
 
             $row = $blockTemplate->addRow()->addClass('w-3/4 flex justify-between mt-1');
                 $row->addTextField('type')->placeholder(__('type (e.g. discussion, outcome)'))
-                    ->setClass('flex-1 focus:bg-white mr-1');
+                    ->setClass('w-full focus:bg-white mr-1');
                 $row->addTextField('length')->placeholder(__('length (min)'))
-                    ->setClass('w-48 focus:bg-white')->prepend('');
+                    ->setClass('w-24 focus:bg-white')->prepend('');
 
             $smartBlockTemplate = $container->get(SettingGateway::class)->getSettingByScope('Planner', 'smartBlockTemplate');
             $col = $blockTemplate->addRow()->addClass('showHide w-full')->addColumn();
-                $col->addLabel('contentsLabel', __('Block Contents'));
+                $col->addLabel('contentsLabel', __('Block Contents'))->setClass('mt-3 -mb-2');
                 $col->addTextArea('contents')->addData('tinymce')->addData('media', '1')->setRows(20)->setValue($smartBlockTemplate);
 
             $col = $blockTemplate->addRow()->addClass('showHide w-full')->addColumn();
-                $col->addLabel('teachersNotesLabel', __('Teacher\'s Notes'));
-                $col->addTextArea('teachersNotes')->addData('tinymce')->addData('media', '1')->setRows(5);
+                $col->addLabel('teachersNotesLabel', __('Teacher\'s Notes'))->setClass('mt-3 -mb-2');
+                $col->addTextArea('teachersNotes')->addData('tinymce')->addData('media', '1')->setRows(20);
 
         return $blockTemplate;
     }
@@ -122,7 +123,7 @@ class PlannerFormFactory extends DatabaseFormFactory
         $blockTemplate = $this->createOutcomeBlockTemplate($allowOutcomeEditing);
 
         // Create and initialize the Custom Blocks
-        $customBlocks = $this->createCustomBlocks($name, $session, true, false, false)
+        $customBlocks = $this->createCustomBlocks($name, $session)
             ->fromTemplate($blockTemplate)
             ->settings([
                 'inputNameStrategy' => 'string',
@@ -130,20 +131,16 @@ class PlannerFormFactory extends DatabaseFormFactory
                 'preventDuplicates' => true,
                 'sortable'          => true,
                 'orderName'         => 'outcomeorder',
-                'hiddenInputs'      => 'outcomegibbonOutcomeID',
-                'uniqueID'          => 'outcomegibbonOutcomeID',
             ])
             ->placeholder(__('Key outcomes listed here...'))
             ->addToolInput($outcomeSelector)
             ->addBlockButton('showHide', __('Show/Hide'), 'plus.png');
 
         // Add predefined block data (for creating new blocks, triggered with the outcome selector)
-        $data = ['gibbonYearGroupIDList' => $gibbonYearGroupIDList, 'gibbonDepartmentID' => $gibbonDepartmentID];
-        $sql = "SELECT gibbonOutcomeID as outcomegibbonOutcomeID, gibbonOutcome.name as outcometitle, category as outcomecategory, description as outcomecontents, scope
+        $data = ['gibbonYearGroupIDList' => $gibbonYearGroupIDList];
+        $sql = "SELECT gibbonOutcomeID as outcomegibbonOutcomeID, gibbonOutcome.name as outcometitle, category as outcomecategory, description as outcomecontents
                 FROM gibbonOutcome JOIN gibbonYearGroup ON (FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, gibbonOutcome.gibbonYearGroupIDList))
-                WHERE FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, :gibbonYearGroupIDList)
-                AND (scope='School' OR (scope='Learning Area' AND gibbonDepartmentID=:gibbonDepartmentID))
-                AND gibbonOutcome.active='Y'";
+                WHERE FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, :gibbonYearGroupIDList)";
         $outcomeData = $this->pdo->select($sql, $data)->fetchAll();
 
         foreach ($outcomeData as $outcome) {
@@ -179,7 +176,7 @@ class PlannerFormFactory extends DatabaseFormFactory
                 FROM gibbonOutcome
                 JOIN gibbonDepartment ON (gibbonOutcome.gibbonDepartmentID=gibbonDepartment.gibbonDepartmentID)
                 JOIN gibbonYearGroup ON (FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, gibbonOutcome.gibbonYearGroupIDList))
-                WHERE gibbonOutcome.active='Y' AND scope='Learning Area'
+                WHERE active='Y' AND scope='Learning Area'
                 AND gibbonDepartment.gibbonDepartmentID=:gibbonDepartmentID
                 AND FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, :gibbonYearGroupIDList)
                 GROUP BY gibbonOutcome.gibbonOutcomeID
@@ -187,9 +184,8 @@ class PlannerFormFactory extends DatabaseFormFactory
 
         $col = $this->createColumn($name.'Col')->setClass('');
 
-        $select = $col->addSelect($name)
+        $col->addSelect($name)
             ->setClass('addBlock floatNone standardWidth')
-            ->setAttribute('@change', 'handleToolChange($el)')
             ->fromArray(['' => __('Choose an outcome to add it to this lesson')])
             ->fromArray([__('SCHOOL OUTCOMES') => []])
             ->fromQueryChained($this->pdo, $sql, $data, $name.'Filter', 'groupBy')
@@ -197,17 +193,15 @@ class PlannerFormFactory extends DatabaseFormFactory
             ->fromQueryChained($this->pdo, $sql2, $data2, $name.'Filter', 'groupBy');
 
         // Get Categories by Year Group
-        $data3 = ['gibbonYearGroupIDList' => $gibbonYearGroupIDList, 'noCategory' => '['.__('No Category').']', 'gibbonDepartmentID' => $gibbonDepartmentID];
+        $data3 = ['gibbonYearGroupIDList' => $gibbonYearGroupIDList, 'noCategory' => '['.__('No Category').']'];
         $sql3 = "SELECT category as value, (CASE WHEN category='' THEN :noCategory ELSE category END) as name
                 FROM gibbonOutcome
                 JOIN gibbonYearGroup ON (FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, gibbonOutcome.gibbonYearGroupIDList))
                 WHERE active='Y' AND FIND_IN_SET(gibbonYearGroup.gibbonYearGroupID, :gibbonYearGroupIDList)
-                AND (scope='School' OR (scope='Learning Area' AND gibbonDepartmentID=:gibbonDepartmentID))
-                GROUP BY gibbonOutcome.category
-                HAVING COUNT(*) > 0";
+                GROUP BY gibbonOutcome.category";
 
         $col->addSelect($name.'Filter')
-            ->setClass('floatNone standardWidth')
+            ->setClass('floatNone standardWidth mt-px')
             ->fromArray(['all' => __('View All')])
             ->fromQuery($this->pdo, $sql3, $data3);
 
@@ -222,20 +216,25 @@ class PlannerFormFactory extends DatabaseFormFactory
      */
     public function createOutcomeBlockTemplate($allowOutcomeEditing) : OutputableInterface
     {
-        $blockTemplate = $this->createRow();
-            $row = $blockTemplate->addRow()->setClass('w-full p-4 flex items-center gap-2');
+        $blockTemplate = $this->createTable()->setClass('blank w-full');
+            $row = $blockTemplate->addRow();
             $row->addTextField('outcometitle')
-                ->setOuterClass('w-3/4 title readonly')
+                ->setClass('w-3/4 title readonly')
                 ->readonly()
-                ->placeholder(__('Outcome Name'));
+                ->placeholder(__('Outcome Name'))
+                ->append('<input type="hidden" id="outcomegibbonOutcomeID" name="outcomegibbonOutcomeID" value="">');
 
+            $row = $blockTemplate->addRow();
             $row->addTextField('outcomecategory')
-                ->setOuterClass('w-1/4 readonly')
+                ->setClass('w-3/4 readonly mt-1')
                 ->readonly();
 
-            $col = $blockTemplate->addRow()->addClass('w-full px-4 showHide w-full')->addColumn();
+            $col = $blockTemplate->addRow()->addClass('showHide w-full')->addColumn();
             if ($allowOutcomeEditing == 'Y') {
-                $col->addTextArea('outcomecontents')->setRows(3);
+                $col->addEditor('outcomecontents')->setRows(10);
+            } else {
+                $col->addContent('')->wrap('<label for="outcomecontents" class="block pt-2">', '</label>')
+                    ->append('<input type="hidden" id="outcomecontents" name="outcomecontents" value="">');
             }
 
         return $blockTemplate;

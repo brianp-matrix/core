@@ -116,6 +116,15 @@ if (!$proceed) {
     });
 
     if (count($submissions) > 0) {
+        // Check if any applications are incomplete and show guidance
+        $hasIncomplete = false;
+        foreach ($submissions as $sub) {
+            if ($sub['status'] == 'Incomplete') { $hasIncomplete = true; break; }
+        }
+        if ($hasIncomplete) {
+            echo Format::alert(__('You have an application in progress. Please click the Edit button below to continue and complete your application.'), 'warning');
+        }
+
         // DATA TABLE
         $table = DataTable::create('submissions');
         $table->setTitle(__('Current Applications'));

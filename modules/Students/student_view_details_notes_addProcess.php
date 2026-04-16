@@ -79,7 +79,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Students/student_view_deta
     }
     
     //Write to database
-    $gibbonStudentNoteID = $noteGateway->insert([
+    $inserted = $noteGateway->insert([
         'gibbonStudentNoteCategoryID' => $gibbonStudentNoteCategoryID,
         'title' => $title,
         'note' => $note,
@@ -88,7 +88,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Students/student_view_deta
         'timestamp' => date('Y-m-d H:i:s', time()),
     ]);
 
-    if (!$gibbonStudentNoteID) {
+    if (!$inserted) {
         $URL .= '&return=error2';
         header("Location: {$URL}");
         exit;
@@ -135,5 +135,5 @@ if (isActionAccessible($guid, $connection2, '/modules/Students/student_view_deta
     }
 
     $URL .= '&return=success0';
-    header("Location: {$URL}&editID={$gibbonStudentNoteID}");
+    header("Location: {$URL}");
 }

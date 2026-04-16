@@ -25,7 +25,6 @@ use Gibbon\Services\Format;
 use Gibbon\Tables\DataTable;
 use Gibbon\Forms\Prefab\BulkActionForm;
 use Gibbon\Domain\Students\StudentGateway;
-use Gibbon\Domain\School\ExternalAssessmentGateway;
 
 //Module includes
 require_once __DIR__ . '/moduleFunctions.php';
@@ -111,11 +110,9 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/external
         );
 
         $col = $form->createBulkActionColumn($bulkActions);
-        
-        $result = $container->get(ExternalAssessmentGateway::class)->selectActiveExternalAssessments();
-
+            $sql = "SELECT gibbonExternalAssessmentID as value, name FROM gibbonExternalAssessment WHERE active='Y' ORDER BY name";
             $col->addSelect('gibbonExternalAssessmentID')
-                ->fromResults($result)
+                ->fromQuery($pdo, $sql)
                 ->required()
                 ->placeholder()
                 ->setClass('w-32 mr-2');

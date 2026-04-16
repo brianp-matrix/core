@@ -19,7 +19,6 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 use Gibbon\Data\Validator;
-use Gibbon\Domain\Rubrics\RubricGateway;
 
 require_once '../../gibbon.php';
 
@@ -56,10 +55,14 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit.php')
             } else {
                 try {
                     if ($highestAction == 'Manage Rubrics_viewEditAll') {
-                        $result = $container->get(RubricGateway::class)->selectBy(['gibbonRubricID' => $gibbonRubricID]);
+                        $data = array('gibbonRubricID' => $gibbonRubricID);
+                        $sql = 'SELECT * FROM gibbonRubric WHERE gibbonRubricID=:gibbonRubricID';
                     } elseif ($highestAction == 'Manage Rubrics_viewAllEditLearningArea') {
-                        $result = $container->get(RubricGateway::class)->selectLARubricsByStaffAndDepartment($gibbonRubricID, $session->get('gibbonPersonID'));
+                        $data = array('gibbonRubricID' => $gibbonRubricID, 'gibbonPersonID' => $session->get('gibbonPersonID'));
+                        $sql = "SELECT * FROM gibbonRubric JOIN gibbonDepartment ON (gibbonRubric.gibbonDepartmentID=gibbonDepartment.gibbonDepartmentID) JOIN gibbonDepartmentStaff ON (gibbonDepartmentStaff.gibbonDepartmentID=gibbonDepartment.gibbonDepartmentID) AND NOT gibbonRubric.gibbonDepartmentID IS NULL WHERE gibbonRubricID=:gibbonRubricID AND (role='Coordinator' OR role='Teacher (Curriculum)') AND gibbonPersonID=:gibbonPersonID AND scope='Learning Area'";
                     }
+                    $result = $connection2->prepare($sql);
+                    $result->execute($data);
                 } catch (PDOException $e) {
                     $URL .= '&columnDeleteReturn=error2';
                     header("Location: {$URL}");
@@ -72,20 +75,23 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit.php')
                 } else {
                     //Check for existence and association of row
                     try {
-                        $resultRow = $container->get(RubricGateway::class)->getRowByRubricAndRowID($gibbonRubricID, $gibbonRubricRowID);
+                        $dataRow = array('gibbonRubricID' => $gibbonRubricID, 'gibbonRubricRowID' => $gibbonRubricRowID);
+                        $sqlRow = 'SELECT * FROM gibbonRubric JOIN gibbonRubricRow ON (gibbonRubricRow.gibbonRubricID=gibbonRubric.gibbonRubricID) WHERE gibbonRubricRow.gibbonRubricID=:gibbonRubricID AND gibbonRubricRowID=:gibbonRubricRowID';
+                        $resultRow = $connection2->prepare($sqlRow);
+                        $resultRow->execute($dataRow);
                     } catch (PDOException $e) {
                         $URL .= '&&return=error2';
                         header("Location: {$URL}");
                         exit();
                     }
 
-                    if (empty($resultRow)) {
+                    if ($resultRow->rowCount() != 1) {
                         $URL .= '&&return=error2';
                         header("Location: {$URL}");
                     } else {
                         //Combined delete of row and cells
                         try {
-                            $data = ['gibbonRubricID' => $gibbonRubricID, 'gibbonRubricRowID' => $gibbonRubricRowID];
+                            $data = array('gibbonRubricID' => $gibbonRubricID, 'gibbonRubricRowID' => $gibbonRubricRowID);
                             $sql = 'DELETE FROM gibbonRubricRow WHERE gibbonRubricRow.gibbonRubricID=:gibbonRubricID AND gibbonRubricRow.gibbonRubricRowID=:gibbonRubricRowID';
                             $result = $connection2->prepare($sql);
                             $result->execute($data);
@@ -96,7 +102,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_edit.php')
                         }
 
 
-                            $data = ['gibbonRubricID' => $gibbonRubricID, 'gibbonRubricRowID' => $gibbonRubricRowID];
+                            $data = array('gibbonRubricID' => $gibbonRubricID, 'gibbonRubricRowID' => $gibbonRubricRowID);
                             $sql = 'DELETE FROM gibbonRubricCell WHERE gibbonRubricCell.gibbonRubricID=:gibbonRubricID AND gibbonRubricCell.gibbonRubricRowID=:gibbonRubricRowID';
                             $result = $connection2->prepare($sql);
                             $result->execute($data);

@@ -40,6 +40,8 @@ use Gibbon\Forms\Builder\Process\NewStudentDetails;
 use Gibbon\Forms\Builder\Process\TransferFileUploads;
 use Gibbon\Forms\Builder\Process\PaySubmissionFee;
 use Gibbon\Forms\Builder\Process\PayProcessingFee;
+use Gibbon\Forms\Builder\Process\CreatePaymentCompany;
+use Gibbon\Forms\Builder\Process\SyncPipelineLead;
 
 class ApplicationFormProcessor extends AbstractFormProcessor 
 {
@@ -72,6 +74,8 @@ class ApplicationFormProcessor extends AbstractFormProcessor
         $this->run(CreateMedicalRecord::class);
         $this->run(CreateINRecord::class);
         $this->run(CreateInvoicee::class);
+        $this->run(CreatePaymentCompany::class);
+        $this->run(SyncPipelineLead::class);
         $this->run(ApplicationAccept::class);
         $this->run(SendAcceptanceEmail::class);
     }

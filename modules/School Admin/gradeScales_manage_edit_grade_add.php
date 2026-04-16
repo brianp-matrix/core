@@ -20,7 +20,6 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
 use Gibbon\Forms\Form;
-use Gibbon\Domain\School\GradeScaleGateway;
 
 if (isActionAccessible($guid, $connection2, '/modules/School Admin/gradeScales_manage_edit_grade_add.php') == false) {
     // Access denied
@@ -33,11 +32,16 @@ if (isActionAccessible($guid, $connection2, '/modules/School Admin/gradeScales_m
         $page->addError(__('You have not specified one or more required parameters.'));
     } else {
         
-        $values = $container->get(GradeScaleGateway::class)->getByID($gibbonScaleID, ['name']);
+            $data = array('gibbonScaleID' => $gibbonScaleID);
+            $sql = 'SELECT name FROM gibbonScale WHERE gibbonScaleID=:gibbonScaleID';
+            $result = $connection2->prepare($sql);
+            $result->execute($data);
 
-        if (empty($values)) {
+        if ($result->rowCount() != 1) {
             $page->addError(__('The specified record does not exist.'));
         } else {
+            $values = $result->fetch();
+
             $page->breadcrumbs
                 ->add(__('Manage Grade Scales'), 'gradeScales_manage.php')
                 ->add(__('Edit Grade Scale'), 'gradeScales_manage_edit.php', ['gibbonScaleID' => $gibbonScaleID])

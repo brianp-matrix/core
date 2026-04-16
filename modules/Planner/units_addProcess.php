@@ -127,9 +127,13 @@ if (isActionAccessible($guid, $connection2, '/modules/Planner/units_add.php') ==
                     }
 
                     //ADD BLOCKS
-                    $order = $_POST['order'] ?? [];
+                    $blockCount = ($_POST['blockCount'] ?? 0) - 1;
                     $sequenceNumber = 0;
-                    if (!empty($order) && is_array($order)) {
+                    if ($blockCount > 0) {
+                        $order = array();
+                        if (isset($_POST['order'])) {
+                            $order = $_POST['order'] ?? [];
+                        }
                         foreach ($order as $i) {
                             $title = '';
                             if ($_POST["title$i"] != "Block $i") {

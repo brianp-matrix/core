@@ -19,7 +19,6 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-use Gibbon\Domain\FormalAssessment\ExternalAssessmentStudentGateway;
 use Gibbon\Forms\Prefab\DeleteForm;
 
 if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/externalAssessment_manage_details_delete.php') == false) {
@@ -36,13 +35,16 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/external
     if ($gibbonExternalAssessmentStudentID == '' or $gibbonPersonID == '') {
         $page->addError(__('You have not specified one or more required parameters.'));
     } else {
-            $result = $container->get(ExternalAssessmentStudentGateway::class)->getByID($gibbonExternalAssessmentStudentID);
-           
-        if (empty($result)) {
+
+            $data = array('gibbonExternalAssessmentStudentID' => $gibbonExternalAssessmentStudentID);
+            $sql = 'SELECT * FROM gibbonExternalAssessmentStudent WHERE gibbonExternalAssessmentStudentID=:gibbonExternalAssessmentStudentID';
+            $result = $connection2->prepare($sql);
+            $result->execute($data);
+        if ($result->rowCount() != 1) {
             $page->addError(__('The specified record cannot be found.'));
         } else {
             //Let's go!
-            $row = $result;
+            $row = $result->fetch();
 
             $form = DeleteForm::createForm($session->get('absoluteURL').'/modules/'.$session->get('module')."/externalAssessment_manage_details_deleteProcess.php?search=$search&allStudents=$allStudents");
             $form->addHiddenValue('gibbonExternalAssessmentStudentID', $gibbonExternalAssessmentStudentID);

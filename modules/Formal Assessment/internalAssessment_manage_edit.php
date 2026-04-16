@@ -19,11 +19,9 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+use Gibbon\Domain\System\SettingGateway;
 use Gibbon\Forms\Form;
 use Gibbon\Forms\DatabaseFormFactory;
-use Gibbon\Domain\System\SettingGateway;
-use Gibbon\Domain\Timetable\CourseGateway;
-use Gibbon\Domain\FormalAssessment\InternalAssessmentColumnGateway;
 
 //Module includes
 require_once __DIR__ . '/moduleFunctions.php';
@@ -44,20 +42,26 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
         $page->addError(__('You have not specified one or more required parameters.'));
     } else {
 
-        $result = $container->get(CourseGateway::class)->getCourseClassDetails($gibbonCourseClassID);
+            $data = array('gibbonCourseClassID' => $gibbonCourseClassID);
+            $sql = 'SELECT gibbonCourse.nameShort AS course, gibbonCourseClass.nameShort AS class, gibbonCourseClass.gibbonCourseClassID, gibbonCourse.gibbonDepartmentID, gibbonYearGroupIDList FROM gibbonCourse, gibbonCourseClass WHERE gibbonCourse.gibbonCourseID=gibbonCourseClass.gibbonCourseID AND gibbonCourseClass.gibbonCourseClassID=:gibbonCourseClassID ORDER BY course, class';
+            $result = $connection2->prepare($sql);
+            $result->execute($data);
 
-        if (empty($result)) {
+        if ($result->rowCount() != 1) {
             $page->addError(__('The selected record does not exist, or you do not have access to it.'));
         } else {
-            
-            $result2 = $container->get(InternalAssessmentColumnGateway::class)->getByID($gibbonInternalAssessmentColumnID);
 
-            if (empty($result2)) {
+                $data2 = array('gibbonInternalAssessmentColumnID' => $gibbonInternalAssessmentColumnID);
+                $sql2 = 'SELECT * FROM gibbonInternalAssessmentColumn WHERE gibbonInternalAssessmentColumnID=:gibbonInternalAssessmentColumnID';
+                $result2 = $connection2->prepare($sql2);
+                $result2->execute($data2);
+
+            if ($result2->rowCount() != 1) {
                 $page->addError(__('The selected record does not exist, or you do not have access to it.'));
             } else {
-                // Let's go!
-                $class = $result;
-                $values = $result2;
+                //Let's go!
+                $class = $result->fetch();
+                $values = $result2->fetch();
 
                 $page->breadcrumbs
                     ->add(__('Manage {courseClass} Internal Assessments', ['courseClass' => $class['course'].'.'.$class['class']]), 'internalAssessment_manage.php', ['gibbonCourseClassID' => $gibbonCourseClassID])
@@ -153,7 +157,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
             }
         }
 
-        // Print sidebar
+        //Print sidebar
         $session->set('sidebarExtra', sidebarExtra($guid, $connection2, $gibbonCourseClassID));
     }
 }

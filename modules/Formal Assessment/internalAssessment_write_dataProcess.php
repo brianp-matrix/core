@@ -19,10 +19,8 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-use Gibbon\Data\Validator;
 use Gibbon\Services\Format;
-use Gibbon\Domain\FormalAssessment\InternalAssessmentColumnGateway;
-use Gibbon\Domain\School\GradeScaleGateway;
+use Gibbon\Data\Validator;
 
 require_once '../../gibbon.php';
 
@@ -47,9 +45,10 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
             header("Location: {$URL}");
         } else {
             try {
-                
-                $result = $container->get(InternalAssessmentColumnGateway::class)->selectBy(['gibbonInternalAssessmentColumnID' => $gibbonInternalAssessmentColumnID, 'gibbonCourseClassID' => $gibbonCourseClassID]);
-
+                $data = array('gibbonInternalAssessmentColumnID' => $gibbonInternalAssessmentColumnID, 'gibbonCourseClassID' => $gibbonCourseClassID);
+                $sql = 'SELECT * FROM gibbonInternalAssessmentColumn WHERE gibbonInternalAssessmentColumnID=:gibbonInternalAssessmentColumnID AND gibbonCourseClassID=:gibbonCourseClassID';
+                $result = $connection2->prepare($sql);
+                $result->execute($data);
             } catch (PDOException $e) {
                 $URL .= '&return=error2';
                 header("Location: {$URL}");
@@ -110,15 +109,17 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
                             $lowestAcceptableAttainment = $_POST['lowestAcceptableAttainment'] ?? '';
                             $scaleAttainment = $_POST['scaleAttainment'] ?? '';
                             try {
-                                $resultScale = $container->get(GradeScaleGateway::class)->getScaleGradeByScaleAttainmentAndValue($attainmentValue, $scaleAttainment);
-
+                                $dataScale = array('attainmentValue' => $attainmentValue, 'scaleAttainment' => $scaleAttainment);
+                                $sqlScale = 'SELECT * FROM gibbonScaleGrade JOIN gibbonScale ON (gibbonScaleGrade.gibbonScaleID=gibbonScale.gibbonScaleID) WHERE value=:attainmentValue AND gibbonScaleGrade.gibbonScaleID=:scaleAttainment';
+                                $resultScale = $connection2->prepare($sqlScale);
+                                $resultScale->execute($dataScale);
                             } catch (PDOException $e) {
                                 $partialFail = true;
                             }
-                            if (empty($resultScale)) {
+                            if ($resultScale->rowCount() != 1) {
                                 $partialFail = true;
                             } else {
-                                $rowScale = $resultScale;
+                                $rowScale = $resultScale->fetch();
                                 $sequence = $rowScale['sequenceNumber'];
                                 $attainmentDescriptor = $rowScale['descriptor'];
                             }
@@ -132,15 +133,17 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
                             $lowestAcceptableEffort = $_POST['lowestAcceptableEffort'] ?? '';
                             $scaleEffort = $_POST['scaleEffort'] ?? '';
                             try {
-                                $resultScale = $container->get(GradeScaleGateway::class)->getScaleGradeByScaleEffortAndValue($effortValue, $scaleEffort);
-
+                                $dataScale = array('effortValue' => $effortValue, 'scaleEffort' => $scaleEffort);
+                                $sqlScale = 'SELECT * FROM gibbonScaleGrade JOIN gibbonScale ON (gibbonScaleGrade.gibbonScaleID=gibbonScale.gibbonScaleID) WHERE value=:effortValue AND gibbonScaleGrade.gibbonScaleID=:scaleEffort';
+                                $resultScale = $connection2->prepare($sqlScale);
+                                $resultScale->execute($dataScale);
                             } catch (PDOException $e) {
                                 $partialFail = true;
                             }
-                            if (empty($resultScale)) {
+                            if ($resultScale->rowCount() != 1) {
                                 $partialFail = true;
                             } else {
-                                $rowScale = $resultScale;
+                                $rowScale = $resultScale->fetch();
                                 $sequence = $rowScale['sequenceNumber'];
                                 $effortDescriptor = $rowScale['descriptor'];
                             }
@@ -151,8 +154,10 @@ if (isActionAccessible($guid, $connection2, '/modules/Formal Assessment/internal
 
                     $selectFail = false;
                     try {
-                        $result = $container->get(InternalAssessmentColumnGateway::class)->selectInternalAssessmentEntry($gibbonInternalAssessmentColumnID, $gibbonPersonIDStudent);
-
+                        $data = array('gibbonInternalAssessmentColumnID' => $gibbonInternalAssessmentColumnID, 'gibbonPersonIDStudent' => $gibbonPersonIDStudent);
+                        $sql = 'SELECT * FROM gibbonInternalAssessmentEntry WHERE gibbonInternalAssessmentColumnID=:gibbonInternalAssessmentColumnID AND gibbonPersonIDStudent=:gibbonPersonIDStudent';
+                        $result = $connection2->prepare($sql);
+                        $result->execute($data);
                     } catch (PDOException $e) {
                         $partialFail = true;
                         $selectFail = true;

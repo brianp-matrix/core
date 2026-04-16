@@ -40,17 +40,16 @@ if (isActionAccessible($guid, $connection2, '/modules/Library/library_manage_she
     exit;
 } else {
     // Proceed!
-    $libraryShelfGateway = $container->get(LibraryShelfGateway::class);
-    $libraryShelfItemGateway = $container->get(LibraryShelfItemGateway::class);
+    $shelfGateway = $container->get(LibraryShelfGateway::class);
+    $itemGateway = $container->get(LibraryShelfItemGateway::class);
 
     $data = [
-        'name'      => $_POST['name'] ?? '',
-        'active'    => $_POST['active'] ?? '',
-        'type'      => $_POST['type'] ?? '',
-        'shuffle'   => $_POST['shuffle'] ?? '',
-        'field'     => $_POST['field'] ?? 'Custom',
-        'fieldValue' => $_POST['fieldValue'] ?? 'Custom',
-        'gibbonLibraryTypeID' => $_POST['gibbonLibraryTypeID'] ?? NULL,
+        'name'    => $_POST['name'] ?? '',
+        'active' => $_POST['active'] ?? '',
+        'type'   => $_POST['type'] ?? '',
+        'field'     => $_POST['field'] ?? '',
+        'fieldValue'    => $_POST['fieldValue'] ?? '',
+        'shuffle'    => $_POST['shuffle'] ?? '',
     ];
 
     if (empty($data['name']) || empty($data['active']) || empty($data['field']) || empty($data['shuffle'])) {
@@ -59,19 +58,18 @@ if (isActionAccessible($guid, $connection2, '/modules/Library/library_manage_she
         exit;
     }
 
-    $updated = $libraryShelfGateway->update($gibbonLibraryShelfID, $data);
-
-    $shelfItems = isset($_POST['addItems']) ? explode(',', $_POST['addItems']) : [];
-
-    $criteria = $libraryShelfItemGateway->newQueryCriteria(true)
+    $criteria = $itemGateway->newQueryCriteria(true)
     ->sortBy('name')
     ->fromPOST();
+    $updated = $shelfGateway->update($gibbonLibraryShelfID, $data);
 
-    $currentItems = $libraryShelfItemGateway->queryItemsByShelfID($gibbonLibraryShelfID, $criteria)->getColumn('gibbonLibraryItemID');
+    $shelfItems = isset($_POST['addItems'])? explode(',', $_POST['addItems']) : [];
+
+    $currentItems = $itemGateway->queryItemsByShelf($gibbonLibraryShelfID, $criteria)->getColumn('gibbonLibraryItemID');
     if(!empty($shelfItems)) {
         foreach($shelfItems as $item) {
             if(!in_array($item, $currentItems)) {
-                $libraryShelfItemGateway->insertShelfItem($item, $gibbonLibraryShelfID);
+                $itemGateway->insertShelfItem($item, $gibbonLibraryShelfID);
             }
         }
     }

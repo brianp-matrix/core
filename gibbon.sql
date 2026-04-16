@@ -1484,6 +1484,46 @@ CREATE TABLE `gibbonCourseClass` (
   `fields` text
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
 
+--
+-- Default course data
+--
+
+INSERT INTO `gibbonCourse` (`gibbonCourseID`, `gibbonSchoolYearID`, `gibbonDepartmentID`, `name`, `nameShort`, `description`, `map`, `gibbonYearGroupIDList`, `orderBy`) VALUES
+(00000001, 025, NULL, 'Green Digital Innovation in Transport', 'GDIT', 'Delivered by NCI', 'Y', '001,002,003,004,005,006,007,008', 1),
+(00000002, 025, NULL, 'AI & HPC Applications in Transport', 'AIHPC', 'Delivered by TTPSC', 'Y', '001,002,003,004,005,006,007,008', 2),
+(00000003, 025, NULL, 'Introduction to HPC Systems', 'IHPC', 'Delivered by UniPI, CINECA', 'Y', '001,002,003,004,005,006,007,008', 3),
+(00000004, 025, NULL, 'Parallel and Distributed Programming', 'PDP', 'Delivered by UniPI, NCI', 'Y', '001,002,003,004,005,006,007,008', 4),
+(00000005, 025, NULL, 'Numerical Modelling and Simulations', 'NMS', 'Delivered by USTUTT', 'Y', '001,002,003,004,005,006,007,008', 5),
+(00000006, 025, NULL, 'Introduction to AI', 'IAI', 'Delivered by DT Croatia, CINECA', 'Y', '001,002,003,004,005,006,007,008', 6),
+(00000007, 025, NULL, 'Innovating with Open Science', 'IOS', 'Delivered by UPB, SiS', 'Y', '001,002,003,004,005,006,007,008', 7),
+(00000008, 025, NULL, 'Machine and Deep Learning', 'MDL', 'Delivered by NOVA IMS', 'Y', '001,002,003,004,005,006,007,008', 8);
+
+INSERT INTO `gibbonCourseClass` (`gibbonCourseClassID`, `gibbonCourseID`, `name`, `nameShort`, `reportable`, `attendance`) VALUES
+(00000001, 00000001, 'GDIT.1', 'GDIT.1', 'Y', 'Y'),
+(00000002, 00000002, 'AIHPC.1', 'AIHPC.1', 'Y', 'Y'),
+(00000003, 00000003, 'IHPC.1', 'IHPC.1', 'Y', 'Y'),
+(00000004, 00000004, 'PDP.1', 'PDP.1', 'Y', 'Y'),
+(00000005, 00000005, 'NMS.1', 'NMS.1', 'Y', 'Y'),
+(00000006, 00000006, 'IAI.1', 'IAI.1', 'Y', 'Y'),
+(00000007, 00000007, 'IOS.1', 'IOS.1', 'Y', 'Y'),
+(00000008, 00000008, 'MDL.1', 'MDL.1', 'Y', 'Y');
+
+--
+-- Sample courses for 2026-27
+--
+
+INSERT INTO `gibbonCourse` (`gibbonCourseID`, `gibbonSchoolYearID`, `gibbonDepartmentID`, `name`, `nameShort`, `description`, `map`, `gibbonYearGroupIDList`, `orderBy`) VALUES
+(00000009, 026, NULL, 'Research Methods', 'RM', 'Core research methods module', 'Y', '001,005', 9),
+(00000010, 026, NULL, 'Professional Practice', 'PP', 'Professional practice and development', 'Y', '001,002', 10),
+(00000011, 026, NULL, 'Capstone Project', 'CP', 'Final year capstone project', 'Y', '003,004,006', 11);
+
+INSERT INTO `gibbonCourseClass` (`gibbonCourseClassID`, `gibbonCourseID`, `name`, `nameShort`, `reportable`, `attendance`) VALUES
+(00000009, 00000009, 'RM-T1-2026', 'RM-T1-26', 'Y', 'Y'),
+(00000010, 00000009, 'RM-T2-2027', 'RM-T2-27', 'Y', 'Y'),
+(00000011, 00000010, 'PP-T1-2026', 'PP-T1-26', 'Y', 'Y'),
+(00000012, 00000010, 'PP-T2-2027', 'PP-T2-27', 'Y', 'Y'),
+(00000013, 00000011, 'CP-T3-2027', 'CP-T3-27', 'Y', 'Y');
+
 -- --------------------------------------------------------
 
 --
@@ -1554,6 +1594,16 @@ CREATE TABLE `gibbonCustomField` (
   `activeDataUpdater` tinyint(1) NOT NULL DEFAULT '0',
   `activePublicRegistration` tinyint(1) NOT NULL DEFAULT '0'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+--
+-- Default custom fields for students
+--
+
+INSERT INTO `gibbonCustomField` (`gibbonCustomFieldID`, `context`, `name`, `active`, `description`, `type`, `options`, `required`, `hidden`, `heading`, `sequenceNumber`, `activePersonStudent`, `activePersonStaff`, `activePersonParent`, `activePersonOther`, `activeApplicationForm`, `activeDataUpdater`, `activePublicRegistration`) VALUES
+(0001, 'Person', 'Programme Type', 'Y', 'The programme type the student is enrolled in.', 'select', 'Full-time,Part-time,Accelerated Part-time,PostGrad,Micro-cred,Short Course', 'N', 'N', 'Programme Information', 1, 1, 0, 0, 0, 1, 0, 0),
+(0002, 'Person', 'Intake Semester', 'Y', 'The semester in which the student commenced.', 'select', 'Sept 2026,Jan 2027,May 2027,Sept 2027', 'N', 'N', 'Programme Information', 2, 1, 0, 0, 0, 1, 0, 0),
+(0003, 'Person', 'Expected Graduation', 'Y', 'Expected graduation date.', 'date', '', 'N', 'N', 'Programme Information', 3, 1, 0, 0, 0, 0, 0, 0),
+(0004, 'Person', 'RPL / Exemptions', 'Y', 'Details of any recognised prior learning or exemptions.', 'text', '4', 'N', 'N', 'Programme Information', 4, 1, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -2435,7 +2485,7 @@ CREATE TABLE `gibbonForm` (
 --
 
 INSERT INTO `gibbonForm` (`gibbonFormID`, `name`, `description`, `type`, `active`, `public`, `gibbonYearGroupIDList`, `config`) VALUES
-(000001, 'Sample Application Form', 'An example of many of the available fields in the application form. Be sure to edit this to customize it for your school.', 'Application', 'N', 'N', '001,002,003', '{\"applicationReferee\":\"Y\",\"applicationRefereeLink\":\"https:\\/\\/gibbonedu.org\",\"sendSubmissionEmail\":\"Y\",\"submissionEmailTemplate\":\"000011\",\"createStudent\":\"Y\",\"createFamily\":\"Y\",\"createParents\":\"Y\",\"autoHouseAssign\":\"Y\",\"newStudentDetails\":\"Y\",\"studentDefaultEmail\":\"[username]@localhost.test\",\"studentDefaultWebsite\":\"http:\\/\\/localhost\\/[username]\",\"enrolStudent\":\"Y\",\"enableLimitedYearsOfEntry\":\"Y\",\"availableYearsOfEntry\":[\"025\",\"026\"],\"createMedicalRecord\":\"Y\",\"createINRecord\":\"Y\",\"createInvoicee\":\"Y\",\"acceptanceEmailStudentDefault\":\"N\",\"acceptanceEmailStudentTemplate\":\"000013\",\"acceptanceEmailParentDefault\":\"Y\",\"acceptanceEmailParentTemplate\":\"000012\"}');
+(000001, 'Sample Application Form', 'An example of many of the available fields in the application form. Be sure to edit this to customize it for your school.', 'Application', 'Y', 'Y', '001,002,003,004,005,006,007,008', '{\"applicationReferee\":\"Y\",\"applicationRefereeLink\":\"https:\\/\\/gibbonedu.org\",\"sendSubmissionEmail\":\"Y\",\"submissionEmailTemplate\":\"000011\",\"createStudent\":\"Y\",\"createFamily\":\"Y\",\"createParents\":\"Y\",\"autoHouseAssign\":\"Y\",\"newStudentDetails\":\"Y\",\"studentDefaultEmail\":\"[username]@localhost.test\",\"studentDefaultWebsite\":\"http:\\/\\/localhost\\/[username]\",\"enrolStudent\":\"Y\",\"enableLimitedYearsOfEntry\":\"Y\",\"availableYearsOfEntry\":[\"025\",\"026\"],\"createMedicalRecord\":\"Y\",\"createINRecord\":\"Y\",\"createInvoicee\":\"Y\",\"acceptanceEmailStudentDefault\":\"N\",\"acceptanceEmailStudentTemplate\":\"000013\",\"acceptanceEmailParentDefault\":\"Y\",\"acceptanceEmailParentTemplate\":\"000012\"}');
 
 -- --------------------------------------------------------
 
@@ -2592,6 +2642,23 @@ CREATE TABLE `gibbonFormGroup` (
   `attendance` enum('Y','N') NOT NULL DEFAULT 'Y',
   `website` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb3;
+
+--
+-- Default form groups (cohorts) for 2026-27
+--
+
+INSERT INTO `gibbonFormGroup` (`gibbonFormGroupID`, `gibbonSchoolYearID`, `name`, `nameShort`, `attendance`, `website`) VALUES
+(00001, 026, 'FT-Sept2026', 'FTS26', 'Y', ''),
+(00002, 026, 'PT-Sept2026', 'PTS26', 'Y', ''),
+(00003, 026, 'APT-Sept2026', 'APS26', 'Y', ''),
+(00004, 026, 'PostGrad-Sept2026', 'PGS26', 'Y', ''),
+(00005, 026, 'Micro-Sept2026', 'MCS26', 'Y', ''),
+(00006, 026, 'Short-Sept2026', 'SCS26', 'Y', ''),
+(00007, 026, 'FT-Jan2027', 'FTJ27', 'Y', ''),
+(00008, 026, 'PT-Jan2027', 'PTJ27', 'Y', ''),
+(00009, 026, 'PostGrad-Jan2027', 'PGJ27', 'Y', ''),
+(00010, 026, 'FT-May2027', 'FTM27', 'Y', ''),
+(00011, 026, 'PT-May2027', 'PTM27', 'Y', '');
 
 -- --------------------------------------------------------
 
@@ -5546,7 +5613,7 @@ CREATE TABLE `gibbonSchoolYear` (
 
 INSERT INTO `gibbonSchoolYear` (`gibbonSchoolYearID`, `name`, `status`, `sequenceNumber`, `firstDay`, `lastDay`) VALUES
 (025, '2025-2026', 'Current', 3, '2025-05-19', '2026-06-29'),
-(026, '2026-2027', 'Upcoming', 4, '2026-08-10', '2027-06-29');
+(026, '2026-2027', 'Upcoming', 4, '2026-09-01', '2027-08-22');
 
 -- --------------------------------------------------------
 
@@ -5598,9 +5665,9 @@ INSERT INTO `gibbonSchoolYearTerm` (`gibbonSchoolYearTermID`, `gibbonSchoolYearI
 (00034, 025, 31, 'Term 1', 'T1', '2025-05-19', '2026-01-04'),
 (00035, 025, 32, 'Term 2', 'T2', '2026-01-05', '2026-04-19'),
 (00036, 025, 33, 'Term 3', 'T3', '2026-04-13', '2026-06-29'),
-(00037, 026, 34, 'Term 1', 'T1', '2026-08-10', '2027-01-03'),
-(00038, 026, 35, 'Term 2', 'T2', '2027-01-04', '2027-04-11'),
-(00039, 026, 36, 'Term 3', 'T3', '2027-04-12', '2027-06-29');
+(00037, 026, 34, 'Term 1', 'T1', '2026-09-01', '2026-12-19'),
+(00038, 026, 35, 'Term 2', 'T2', '2027-01-19', '2027-04-30'),
+(00039, 026, 36, 'Term 3', 'T3', '2027-05-17', '2027-08-22');
 
 -- --------------------------------------------------------
 
@@ -5862,7 +5929,7 @@ INSERT INTO `gibbonSetting` (`gibbonSettingID`, `scope`, `name`, `nameDisplay`, 
 (00260, 'Application Form', 'scholarshipOptionsActive', 'Scholarship Options Active', 'Should the Scholarship Options section be turned on?', 'Y'),
 (00261, 'Application Form', 'paymentOptionsActive', 'Payment Options Active', 'Should the Payment section be turned on?', 'Y'),
 (00262, 'Application Form', 'senOptionsActive', 'Special Education Needs Active', 'Should the Special Education Needs section be turned on?', 'Y'),
-(00263, 'Timetable Admin', 'autoEnrolCourses', 'Auto-Enrol Courses Default', 'Should auto-enrolment of new students into courses be turned on or off by default?', 'N'),
+(00263, 'Timetable Admin', 'autoEnrolCourses', 'Auto-Enrol Courses Default', 'Should auto-enrolment of new students into courses be turned on or off by default?', 'Y'),
 (00264, 'Application Form', 'availableYearsOfEntry', 'Available Years of Entry', 'Which school years should be available to apply to?', ''),
 (00265, 'Application Form', 'enableLimitedYearsOfEntry', 'Enable Limited Years of Entry', 'If yes, applicants choices for Year of Entry can be limited to specific school years.', 'N'),
 (00266, 'User Admin', 'uniqueEmailAddress', 'Unique Email Address', 'Are primary email addresses required to be unique?', 'N'),
@@ -6689,13 +6756,14 @@ CREATE TABLE `gibbonYearGroup` (
 --
 
 INSERT INTO `gibbonYearGroup` (`gibbonYearGroupID`, `name`, `nameShort`, `sequenceNumber`, `gibbonPersonIDHOY`) VALUES
-(001, 'Year 7', 'Y07', 1, NULL),
-(002, 'Year 8', 'Y08', 2, NULL),
-(003, 'Year 9', 'Y09', 3, NULL),
-(004, 'Year 10', 'Y10', 4, NULL),
-(005, 'Year 11', 'Y11', 5, NULL),
-(006, 'Year 12', 'Y12', 6, NULL),
-(007, 'Year 13', 'Y13', 7, NULL);
+(001, 'Year 1', 'Y1', 1, NULL),
+(002, 'Year 2', 'Y2', 2, NULL),
+(003, 'Year 3', 'Y3', 3, NULL),
+(004, 'Year 4', 'Y4', 4, NULL),
+(005, 'PostGrad Year 1', 'PG1', 5, NULL),
+(006, 'PostGrad Year 2', 'PG2', 6, NULL),
+(007, 'Micro-cred', 'MC', 7, NULL),
+(008, 'Short Course', 'SC', 8, NULL);
 
 --
 -- Indexes for dumped tables
@@ -8286,13 +8354,13 @@ ALTER TABLE `gibbonCalendarEventType`
 -- AUTO_INCREMENT for table `gibbonCourse`
 --
 ALTER TABLE `gibbonCourse`
-  MODIFY `gibbonCourseID` int(8) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT;
+  MODIFY `gibbonCourseID` int(8) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `gibbonCourseClass`
 --
 ALTER TABLE `gibbonCourseClass`
-  MODIFY `gibbonCourseClassID` int(8) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT;
+  MODIFY `gibbonCourseClassID` int(8) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `gibbonCourseClassMap`
@@ -9318,4 +9386,4 @@ ALTER TABLE `gibbonUsernameFormat`
 -- AUTO_INCREMENT for table `gibbonYearGroup`
 --
 ALTER TABLE `gibbonYearGroup`
-  MODIFY `gibbonYearGroupID` int(3) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+  MODIFY `gibbonYearGroupID` int(3) UNSIGNED ZEROFILL NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;

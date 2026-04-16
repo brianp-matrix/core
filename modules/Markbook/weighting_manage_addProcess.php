@@ -63,9 +63,7 @@ if (isActionAccessible($guid, $connection2, '/modules/Markbook/weighting_manage_
                 exit();
             }
 
-            $gibbonMarkbookWeightID = $pdo->getConnection()->lastInsertID();
-
-            $URL .= "&return=success0&editID=".$gibbonMarkbookWeightID;
+            $URL .= "&return=success0";
             header("Location: {$URL}");
         }
     }

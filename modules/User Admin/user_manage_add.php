@@ -361,9 +361,10 @@ if (isActionAccessible($guid, $connection2, '/modules/User Admin/user_manage_add
     // MISCELLANEOUS
     $form->addRow()->addHeading('Miscellaneous', __('Miscellaneous'));
 
+    $sql = "SELECT gibbonHouseID as value, name FROM gibbonHouse ORDER BY name";
     $row = $form->addRow();
         $row->addLabel('gibbonHouseID', __('House'));
-        $row->addSelectHouse('gibbonHouseID')->placeholder();
+        $row->addSelect('gibbonHouseID')->fromQuery($pdo, $sql)->placeholder();
 
     $row = $form->addRow();
         $row->addLabel('studentID', __('Student ID'));

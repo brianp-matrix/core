@@ -19,9 +19,8 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-use Gibbon\Data\Validator;
 use Gibbon\Services\Format;
-use Gibbon\Domain\FormalAssessment\ExternalAssessmentStudentGateway;
+use Gibbon\Data\Validator;
 
 require_once '../../gibbon.php';
 
@@ -47,18 +46,21 @@ if ($gibbonPersonID == '') { echo 'Fatal error loading this page!';
             $URL .= '&return=error1';
             header("Location: {$URL}");
         } else {
-            try {                
-                $result = $container->get(ExternalAssessmentStudentGateway::class)->getByID($gibbonExternalAssessmentStudentID);
+            try {
+                $data = array('gibbonExternalAssessmentStudentID' => $gibbonExternalAssessmentStudentID);
+                $sql = 'SELECT * FROM gibbonExternalAssessmentStudent WHERE gibbonExternalAssessmentStudentID=:gibbonExternalAssessmentStudentID';
+                $result = $connection2->prepare($sql);
+                $result->execute($data);
             } catch (PDOException $e) {
                 $URL .= '&return=error2';
                 header("Location: {$URL}");
                 exit();
             }
-            if (empty($result)) {
+            if ($result->rowCount() != 1) {
                 $URL .= '&return=error2';
                 header("Location: {$URL}");
             } else {
-                $row = $result;
+                $row = $result->fetch();
 
                 //Validate Inputs
                 $count = 0;

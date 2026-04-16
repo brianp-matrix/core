@@ -27,11 +27,9 @@ use DateTimeImmutable;
 use Gibbon\Domain\DataSet;
 use Gibbon\Domain\System\SettingGateway;
 use Gibbon\Services\Format;
-use Gibbon\Contracts\Services\Session;
 use Gibbon\Contracts\Database\Connection;
 use Gibbon\Domain\School\SchoolYearTermGateway;
 use Gibbon\Domain\Attendance\AttendanceLogPersonGateway;
-use Gibbon\Domain\Timetable\TimetableDayDateGateway;
 
 /**
  * Student History Data
@@ -42,25 +40,19 @@ use Gibbon\Domain\Timetable\TimetableDayDateGateway;
 class StudentHistoryData
 {
     protected $pdo;
-    protected $session;
     protected $termGateway;
     protected $attendanceLogGateway;
-	protected $timetableGateway;
     protected $settingGateway;
 
     public function __construct(
         Connection $pdo,
-        Session $session,
         SchoolYearTermGateway $termGateway,
         AttendanceLogPersonGateway $attendanceLogGateway,
-		TimetableDayDateGateway $timetableGateway,
-        SettingGateway $settingGateway,
+        SettingGateway $settingGateway
     ) {
         $this->pdo = $pdo;
-        $this->session = $session;
         $this->termGateway = $termGateway;
         $this->attendanceLogGateway = $attendanceLogGateway;
-		$this->timetableGateway = $timetableGateway;
         $this->settingGateway = $settingGateway;
     }
 
@@ -77,17 +69,6 @@ class StudentHistoryData
     {
         $countClassAsSchool = $this->settingGateway->getSettingByScope('Attendance', 'countClassAsSchool');
         $firstDayOfTheWeek = $this->settingGateway->getSettingByScope('System', 'firstDayOfTheWeek');
-		
-		// Get showIncompleteAttendance setting from gibbonSetting
-		$showIncomplete = $this->settingGateway->getSettingByScope('Attendance', 'showIncompleteAttendance');
-		
-		// Determine current user's role category (already stored in session)
-		$roleCategory = $this->session->get('gibbonRoleIDCurrentCategory') ?? '';
-
-		// Hide incomplete attendance for non-Staff (e.g. students and parents) regardless of setting
-		if ($roleCategory !== 'Staff') {
-			$showIncomplete = 'N';
-		}
 
         // Get Logs
         $logs = $this->attendanceLogGateway
@@ -166,74 +147,10 @@ class StudentHistoryData
                     });
                 }
                 
-                // School logs only (non-class)
-				$schoolLogs = array_filter($logs[$dateYmd] ?? [], function ($log) {
-					return $log['context'] !== 'Class';
-				});
-
-				// Sort by timestampTaken
-				usort($schoolLogs, function ($a, $b) {
-					return strcmp($a['timestampTaken'], $b['timestampTaken']);
-				});
-
-				$endOfDay = !empty($schoolLogs) ? end($schoolLogs) : [];
-			
-				// Get all timetable periods for this student on this date, augment classLogs with timetable periods (including missing attendance)
-				$periods = $this->timetableGateway
-					->selectTimetablePeriodsByPersonAndDate($gibbonSchoolYearID, $gibbonPersonID, $dateYmd, $dateYmd)
-					->fetchAll();
-
-				// Existing class logs for this day (may be empty)
-				$classLogsForDay = $classLogs[$dateYmd] ?? [];
-
-				// Index existing logs by timetable row, if available
-				$logsByTT = [];
-				foreach ($classLogsForDay as $log) {
-					if (!empty($log['gibbonTTDayRowClassID'])) {
-						$logsByTT[$log['gibbonTTDayRowClassID']] = $log;
-					}
-				}
-
-				$mergedClassLogs = [];
-
-				foreach ($periods as $period) {
-                    if ($period['attendance'] != 'Y') continue;
-
-					$ttID = $period['gibbonTTDayRowClassID'] ?? null;
-                    $log = [];
-                    
-					if ($ttID !== null && !empty($logsByTT[$ttID])) {
-						// Real attendance log exists for this period
-						$log = $logsByTT[$ttID];
-
-						// Ensure periodName is set even if it wasn't returned in the main query
-						if (empty($log['periodName'])) {
-							$log['periodName'] = $period['periodName'];
-						}
-					} 
-					elseif ($showIncomplete === 'Y' && !empty($endOfDay['type']) && stripos($endOfDay['type'], 'Present') !== false) 
-					{
-
-						$log = [
-							'periodName'     => $period['periodName'],
-							'context'        => 'Class',
-							'contextName'    => $period['courseName'].'.'.$period['className'],
-							'type'           => __('Not Available'),
-							'reason'         => '',
-							'status'         => 'notTaken',
-							'statusClass'    => 'dull',
-							'timestampTaken' => null,
-						];
-					}
-
-					$mergedClassLogs[] = $log;
-				}
-
-				// Replace classLogs for this day with the merged list
-				$classLogs[$dateYmd] = array_filter($mergedClassLogs);
+                $endOfDay = isset($logs[$dateYmd]) ? end($logs[$dateYmd]) : [];
 
                 // Handle cases where school-wide attendance does not exist, but class attendance does
-                if (empty($endOfDay) && !empty($classLogs[$dateYmd])) {
+                if (empty($endOfDay) && !empty($classLogs)) {
                     $endOfDay = [
                         'date'        => $dateYmd,
                         'type'        => 'Incomplete',

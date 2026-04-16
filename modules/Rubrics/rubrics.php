@@ -63,12 +63,12 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics.php') == f
             $row->addLabel('search', __('Search For'))->description(__('Rubric name.'));
             $row->addTextField('search')->setValue($criteria->getSearchText());
 
-        $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningArea();
+        $sql = "SELECT gibbonDepartmentID as value, name FROM gibbonDepartment WHERE type='Learning Area' ORDER BY name";
         $row = $form->addRow();
             $row->addLabel('filter2', __('Learning Areas'));
             $row->addSelect('filter2')
                 ->fromArray(array('' => __('All Learning Areas')))
-                ->fromResults($results)
+                ->fromQuery($pdo, $sql)
                 ->selected($department);
 
         $row = $form->addRow();

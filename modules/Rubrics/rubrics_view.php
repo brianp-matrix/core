@@ -20,11 +20,10 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
 use Gibbon\Forms\Form;
-use Gibbon\Services\Format;
 use Gibbon\Tables\DataTable;
+use Gibbon\Services\Format;
 use Gibbon\Domain\Rubrics\RubricGateway;
 use Gibbon\Domain\Students\StudentGateway;
-use Gibbon\Domain\Departments\DepartmentGateway;
 
 if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_view.php') == false) {
     // Access denied
@@ -58,12 +57,12 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_view.php')
         $row->addLabel('search', __('Search For'))->description(__('Rubric name.'));
         $row->addTextField('search')->setValue($criteria->getSearchText());
 
-    $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningArea();
+    $sql = "SELECT gibbonDepartmentID as value, name FROM gibbonDepartment WHERE type='Learning Area' ORDER BY name";
     $row = $form->addRow();
         $row->addLabel('filter2', __('Learning Areas'));
         $row->addSelect('filter2')
             ->fromArray(array('' => __('All Learning Areas')))
-            ->fromResults($results)
+            ->fromQuery($pdo, $sql)
             ->selected($department);
 
     $row = $form->addRow();

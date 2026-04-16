@@ -19,9 +19,6 @@ You should have received a copy of the GNU General Public License
 along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-use Gibbon\Domain\Departments\DepartmentGateway;
-use Gibbon\Domain\Rubrics\RubricGateway;
-use Gibbon\Domain\School\GradeScaleGateway;
 use Gibbon\Http\Url;
 use Gibbon\Forms\Form;
 use Gibbon\Forms\DatabaseFormFactory;
@@ -87,17 +84,16 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_add.php') 
             }
 
             if ($highestAction == 'Manage Rubrics_viewEditAll') {
-
-                $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningArea();
-
+                $data = array();
+                $sql = "SELECT gibbonDepartmentID as value, name FROM gibbonDepartment WHERE type='Learning Area' ORDER BY name";
             } else if ($highestAction == 'Manage Rubrics_viewAllEditLearningArea') {
-
-                $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningAreaByStaff($session->get('gibbonPersonID'));
+                $data = array('gibbonPersonID' => $session->get('gibbonPersonID'));
+                $sql = "SELECT gibbonDepartment.gibbonDepartmentID as value, gibbonDepartment.name FROM gibbonDepartment JOIN gibbonDepartmentStaff ON (gibbonDepartmentStaff.gibbonDepartmentID=gibbonDepartment.gibbonDepartmentID) WHERE gibbonPersonID=:gibbonPersonID AND (role='Coordinator' OR role='Teacher (Curriculum)') AND type='Learning Area' ORDER BY name";
             }
 
             $row = $form->addRow()->addClass('learningAreaRow');
                 $row->addLabel('gibbonDepartmentID', __('Learning Area'));
-                $row->addSearchSelect('gibbonDepartmentID')->fromResults($results)->required()->placeholder();
+                $row->addSelect('gibbonDepartmentID')->fromQuery($pdo, $sql, $data)->required()->placeholder();
 
             $row = $form->addRow();
                 $row->addLabel('name', __('Name'));
@@ -107,8 +103,8 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_add.php') 
                 $row->addLabel('active', __('Active'));
                 $row->addYesNo('active')->required();
 
-            $result = $container->get(RubricGateway::class)->selectDistinctRubricCategories();
-
+            $sql = "SELECT DISTINCT category FROM gibbonRubric ORDER BY category";
+            $result = $pdo->executeQuery(array(), $sql);
             $categories = ($result->rowCount() > 0)? $result->fetchAll(\PDO::FETCH_COLUMN, 0) : array();
 
             $row = $form->addRow();
@@ -123,11 +119,10 @@ if (isActionAccessible($guid, $connection2, '/modules/Rubrics/rubrics_add.php') 
                 $row->addLabel('gibbonYearGroupIDList[]', __('Year Groups'));
                 $row->addCheckboxYearGroup('gibbonYearGroupIDList[]')->addCheckAllNone()->checkAll();
 
-            $results = $container->get(GradeScaleGateway::class)->selectActiveGradeScales();
-
+            $sql = "SELECT gibbonScaleID as value, name FROM gibbonScale WHERE (active='Y') ORDER BY name";
             $row = $form->addRow();
                 $row->addLabel('gibbonScaleID', __('Grade Scale'))->description(__('Link columns to grades on a scale?'));
-                $row->addSearchSelect('gibbonScaleID')->fromResults($results)->placeholder();
+                $row->addSelect('gibbonScaleID')->fromQuery($pdo, $sql)->placeholder();
 
             $form->addRow()->addHeading('Rubric Design', __('Rubric Design'));
 

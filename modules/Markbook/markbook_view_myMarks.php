@@ -24,8 +24,6 @@ use Gibbon\Forms\Form;
 use Gibbon\Services\Format;
 use Gibbon\Domain\System\SettingGateway;
 use Gibbon\Domain\School\SchoolYearTermGateway;
-use Gibbon\Domain\Planner\PlannerEntryHomeworkGateway;
-use Gibbon\Domain\Departments\DepartmentGateway;
 
 $page->breadcrumbs->add(__('View Markbook'));
 
@@ -89,12 +87,12 @@ if (MARKBOOK_VIEW_LOCK !== sha1( $highestAction . $session->get('gibbonPersonID'
 
     $form->addHiddenValue('q', '/modules/'.$session->get('module').'/markbook_view.php');
 
-    $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningArea();
+    $sqlSelect = "SELECT gibbonDepartmentID as value, name FROM gibbonDepartment WHERE type='Learning Area' ORDER BY name";
     $rowFilter = $form->addRow();
         $rowFilter->addLabel('gibbonDepartmentID', __('Learning Areas'));
         $rowFilter->addSelect('gibbonDepartmentID')
             ->fromArray(array('*' => __('All Learning Areas')))
-            ->fromResults($results)
+            ->fromQuery($pdo, $sqlSelect)
             ->selected($gibbonDepartmentID);
 
     $dataSelect = array('gibbonPersonID' => $session->get('gibbonPersonID'));
@@ -381,9 +379,12 @@ if (MARKBOOK_VIEW_LOCK !== sha1( $highestAction . $session->get('gibbonPersonID'
                         } else {
                             echo '<td>';
                             $rowSub = $resultSub->fetch();
-                            
-                                $resultWork = $container->get(PlannerEntryHomeworkGateway::class)->selectHomeworkByStudent($rowEntry['gibbonPlannerEntryID'], $session->get('gibbonPersonID'));
-                                
+
+
+                                $dataWork = array('gibbonPlannerEntryID' => $rowEntry['gibbonPlannerEntryID'], 'gibbonPersonID' => $session->get('gibbonPersonID'));
+                                $sqlWork = 'SELECT * FROM gibbonPlannerEntryHomework WHERE gibbonPlannerEntryID=:gibbonPlannerEntryID AND gibbonPersonID=:gibbonPersonID ORDER BY count DESC';
+                                $resultWork = $connection2->prepare($sqlWork);
+                                $resultWork->execute($dataWork);
                             if ($resultWork->rowCount() > 0) {
                                 $rowWork = $resultWork->fetch();
 

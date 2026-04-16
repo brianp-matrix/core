@@ -20,12 +20,11 @@ along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
 use Gibbon\Forms\Form;
-use Gibbon\Domain\DataSet;
-use Gibbon\Services\Format;
 use Gibbon\Forms\DatabaseFormFactory;
+use Gibbon\Services\Format;
 use Gibbon\Tables\Prefab\ReportTable;
 use Gibbon\Domain\Library\LibraryReportGateway;
-use Gibbon\Domain\Departments\DepartmentGateway;
+use Gibbon\Domain\DataSet;
 
 // Module includes
 require_once __DIR__ . '/moduleFunctions.php';
@@ -59,11 +58,11 @@ if (isActionAccessible($guid, $connection2, '/modules/Library/report_viewOverdue
             ->selected($gibbonLibraryTypeID)
             ->placeholder();
 
-        $results = $container->get(DepartmentGateway::class)->selectDepartmentsOfTypeLearningArea();
+        $sql = "SELECT gibbonDepartmentID as value, name FROM gibbonDepartment WHERE type='Learning Area' ORDER BY name";
         $row = $form->addRow();
             $row->addLabel('gibbonDepartmentID', __('Department'));
             $row->addSelect('gibbonDepartmentID')
-                ->fromResults($results)
+                ->fromQuery($pdo, $sql)
                 ->selected($gibbonDepartmentID)
                 ->placeholder();
 

@@ -24,13 +24,10 @@ use Gibbon\Forms\Form;
 use Gibbon\Domain\DataSet;
 use Gibbon\Services\Format;
 use Gibbon\Tables\DataTable;
-use Gibbon\Domain\User\UserGateway;
 use Gibbon\Forms\CustomFieldHandler;
 use Gibbon\Forms\DatabaseFormFactory;
 use Gibbon\Domain\System\SettingGateway;
-use Gibbon\Domain\IndividualNeeds\INGateway;
 use Gibbon\Domain\System\CustomFieldGateway;
-use Gibbon\Domain\IndividualNeeds\INArchiveGateway;
 use Gibbon\Domain\IndividualNeeds\INAssistantGateway;
 
 //Module includes
@@ -60,13 +57,17 @@ if (isActionAccessible($guid, $connection2, '/modules/Individual Needs/in_edit.p
                 ->add(__('View Student Records'), 'in_view.php')
                 ->add(__('Edit Individual Needs Record'));
         }
-      
-        $result = $container->get(UserGateway::class)->getUserDetails($gibbonPersonID, $session->get('gibbonSchoolYearID'));
 
-        if (empty($result)) {
+
+            $data = array('gibbonSchoolYearID' => $session->get('gibbonSchoolYearID'), 'gibbonPersonID' => $gibbonPersonID);
+            $sql = "SELECT gibbonPerson.gibbonPersonID, gibbonStudentEnrolmentID, surname, preferredName, gibbonPerson.status, gibbonYearGroup.name AS yearGroup, gibbonFormGroup.nameShort AS formGroup, dateStart, dateEnd, image_240 FROM gibbonPerson, gibbonStudentEnrolment, gibbonYearGroup, gibbonFormGroup WHERE (gibbonPerson.gibbonPersonID=gibbonStudentEnrolment.gibbonPersonID) AND (gibbonStudentEnrolment.gibbonYearGroupID=gibbonYearGroup.gibbonYearGroupID) AND (gibbonStudentEnrolment.gibbonFormGroupID=gibbonFormGroup.gibbonFormGroupID) AND gibbonFormGroup.gibbonSchoolYearID=:gibbonSchoolYearID AND gibbonPerson.gibbonPersonID=:gibbonPersonID ORDER BY surname, preferredName";
+            $result = $connection2->prepare($sql);
+            $result->execute($data);
+
+        if ($result->rowCount() != 1) {
             $page->addError(__('The selected record does not exist, or you do not have access to it.'));
         } else {
-            $student = $result;
+            $student = $result->fetch();
 
             $readOnly = $student['status'] == 'Left';
 
@@ -99,11 +100,15 @@ if (isActionAccessible($guid, $connection2, '/modules/Individual Needs/in_edit.p
             $educationalAssistants = $container->get(INAssistantGateway::class)->selectINAssistantsByStudent($gibbonPersonID)->fetchAll();
 
             // Grab IEP data
-            $result = $container->get(INGateway::class)->selectBy(['gibbonPersonID' => $gibbonPersonID]);
+            $data = array('gibbonPersonID' => $gibbonPersonID);
+            $sql = "SELECT * FROM gibbonIN WHERE gibbonPersonID=:gibbonPersonID";
+            $result = $pdo->executeQuery($data, $sql);
             $IEP = ($result->rowCount() > 0)? $result->fetch() : array();
 
             // Grab archived data
-            $result = $container->get(INArchiveGateway::class)->selectINArchivesByPersonID($gibbonPersonID);
+            $data = array('gibbonPersonID' => $gibbonPersonID);
+            $sql = "SELECT gibbonINArchiveID as groupBy, gibbonINArchive.* FROM gibbonINArchive WHERE gibbonPersonID=:gibbonPersonID ORDER BY archiveTimestamp DESC";
+            $result = $pdo->executeQuery($data, $sql);
             $archivedIEPs = ($result->rowCount() > 0)? $result->fetchAll(PDO::FETCH_GROUP|PDO::FETCH_UNIQUE) : array();
 
             $gibbonINArchiveID = !empty($_POST['gibbonINArchiveID'])? $_POST['gibbonINArchiveID'] : '';

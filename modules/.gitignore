@@ -62,6 +62,16 @@
 !/User Admin
 !/User Admin/**
 
+# Greenshift custom modules
+!/Admissions Pipeline
+!/Admissions Pipeline/**
+!/Student Dashboard
+!/Student Dashboard/**
+!/Payments
+!/Payments/**
+!/AcademicLibrary
+!/AcademicLibrary/**
+
 # denylist some files and folders
 # in the module folders
 **/.DS_Store
